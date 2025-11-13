@@ -33,6 +33,7 @@ export default function TodosScreen() {
   const loadTodos = useCallback(async () => {
     try {
       const storedTodos = await getTodos();
+      console.log("Loaded todos:", storedTodos);
       setTodos(storedTodos);
     } catch (error) {
       console.error("Failed to load todos", error);
@@ -63,17 +64,14 @@ export default function TodosScreen() {
       const reminderTime = selectedTime
         ? selectedTime.toISOString()
         : undefined;
+      console.log("Adding todo:", { title: newTodoTitle, reminderTime });
       await addTodo(newTodoTitle, reminderTime);
       setNewTodoTitle("");
-      setSelectedTime(null); // Reset picker
+      setSelectedTime(null);
       Keyboard.dismiss();
-      await loadTodos(); // Refresh the list
-
-      // Schedule a notification for the new todo
-      if (reminderTime) {
-        await scheduleNotification(newTodoTitle, selectedTime!);
-      } else {
-        await scheduleNotification(newTodoTitle); // Fallback to original demo
+      await loadTodos();
+      if (reminderTime && selectedTime) {
+        await scheduleNotification(newTodoTitle, selectedTime);
       }
     } catch (error) {
       console.error("Failed to add todo", error);
@@ -89,13 +87,19 @@ export default function TodosScreen() {
   const handleConfirmTime = (time: Date) => {
     setShowTimePicker(false);
     setSelectedTime(time);
+    console.log("Selected time:", time.toLocaleString());
+  };
+
+  const handleCancelTime = () => {
+    setShowTimePicker(false);
+    setSelectedTime(null);
   };
 
   // Handle toggling a todo's completion status
   const handleToggleTodo = async (id: number, isCompleted: boolean) => {
     try {
       await updateTodoStatus(id, !isCompleted);
-      await loadTodos(); // Refresh the list
+      await loadTodos();
     } catch (error) {
       console.error("Failed to update todo", error);
     }
@@ -110,7 +114,7 @@ export default function TodosScreen() {
         onPress: async () => {
           try {
             await deleteTodo(id);
-            await loadTodos(); // Refresh the list
+            await loadTodos();
           } catch (error) {
             console.error("Failed to delete todo", error);
           }
@@ -119,7 +123,7 @@ export default function TodosScreen() {
     ]);
   };
 
-  // Calculate the next occurrence of the selected time (today or tomorrow)
+  // Calculate the next occurrence of the selected time
   const getNextTriggerDate = (time: Date): Date => {
     const now = new Date();
     const today = new Date(
@@ -130,49 +134,42 @@ export default function TodosScreen() {
       time.getMinutes(),
       time.getSeconds()
     );
-
-    // If the time is in the past today, schedule for tomorrow
-    if (today < now) {
+    console.log("Current time:", now.toLocaleString());
+    console.log("Selected time today:", today.toLocaleString());
+    if (today <= now) {
       const tomorrow = new Date(today);
       tomorrow.setDate(tomorrow.getDate() + 1);
+      console.log("Scheduling for tomorrow:", tomorrow.toLocaleString());
       return tomorrow;
     }
-
+    console.log("Scheduling for today:", today.toLocaleString());
     return today;
   };
 
   // Schedule a local notification
-  const scheduleNotification = async (todoTitle: string, time?: Date) => {
+  const scheduleNotification = async (todoTitle: string, time: Date) => {
     try {
-      let trigger: Notifications.NotificationTriggerInput;
-
-      if (time) {
-        const triggerDate = getNextTriggerDate(time);
-        // Use date-based trigger for exact future time
-        // @ts-ignore
-        trigger = {
-          date: triggerDate,
-        };
-      } else {
-        // Fallback to seconds-based for demo
-        // @ts-ignore
-        trigger = { seconds: 60 };
+      const { status } = await Notifications.getPermissionsAsync();
+      console.log("Notification permission status:", status);
+      if (status !== "granted") {
+        throw new Error("Notification permissions not granted");
       }
-
+      const triggerDate = getNextTriggerDate(time);
+      console.log("Scheduling notification for:", triggerDate.toLocaleString());
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: "Don't forget your task!",
-          body: `Your todo "${todoTitle}" reminder is now!`,
+          title: "Task Reminder!",
+          body: `Time to work on: ${todoTitle}`,
         },
-        trigger,
+        trigger: { date: triggerDate },
       });
     } catch (e) {
       Alert.alert("Notification Failed", "Could not schedule a reminder.");
-      console.log(e);
+      console.error("Notification error:", e);
     }
   };
 
-  // Render each todo item (updated to show reminder time if available)
+  // Render each todo item
   const renderItem = ({ item }: { item: Todo }) => (
     <View style={styles.todoItem}>
       <TouchableOpacity
@@ -187,7 +184,11 @@ export default function TodosScreen() {
         </Text>
         {item.reminderTime && (
           <Text style={styles.reminderText}>
-            Reminder: {new Date(item.reminderTime).toLocaleTimeString()}
+            Reminder:{" "}
+            {new Date(item.reminderTime).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </Text>
         )}
       </TouchableOpacity>
@@ -224,7 +225,6 @@ export default function TodosScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Time Selection UI */}
         <TouchableOpacity
           style={styles.timeButton}
           onPress={handleShowTimePicker}
@@ -232,8 +232,11 @@ export default function TodosScreen() {
         >
           <Text style={styles.timeButtonText}>
             {selectedTime
-              ? `Reminder at ${selectedTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-              : "Schedule Reminder"}
+              ? `Reminder at ${selectedTime.toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}`
+              : "Set Reminder (Optional)"}
           </Text>
         </TouchableOpacity>
 
@@ -241,9 +244,10 @@ export default function TodosScreen() {
           isVisible={showTimePicker}
           mode="time"
           onConfirm={handleConfirmTime}
-          onCancel={() => setShowTimePicker(false)}
+          onCancel={handleCancelTime}
           date={selectedTime || new Date()}
           display={Platform.OS === "ios" ? "spinner" : "default"}
+          is24Hour={false}
         />
 
         <FlatList

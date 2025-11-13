@@ -44,6 +44,7 @@ export default function RootLayout() {
         },
         contentStyle: {
           backgroundColor: "#000000",
+          paddingBottom: 20,
         },
       }}
     >
