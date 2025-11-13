@@ -27,7 +27,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Todos",
+          title: "Note",
           tabBarIcon: ({ color, size }) => (
             <Ionicons
               name="checkmark-circle-outline"

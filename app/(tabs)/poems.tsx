@@ -54,13 +54,26 @@ export default function PoemApp() {
     setPoems([]);
     await deleteOldPoems();
 
+    //     const prompt = `
+    //   Write 5 short Bangla poems that reflect a monochromatic, introverted boy who rarely not shows feelings to others.
+    //   Each poem should focus on nature, night, mountains, moon, rivers, and evoke a soft, deep, introspective mood.
+    //   Each poem must include:
+    //     - title
+    //     - author: "আব্দুল মান্নান এর AI"
+    //     - content (4-8 lines)
+    //   Return only valid JSON like:
+    //   [
+    //     {"title": "string", "author": "আব্দুল মান্নান এর AI", "content": "string"}
+    //   ]
+    // `;
     const prompt = `
-  Write 5 short Bangla poems that reflect a monochromatic, introverted boy who rarely not shows feelings to others.
-  Each poem should focus on nature, night, mountains, moon, rivers, and evoke a soft, deep, introspective mood.
+  Write 5 short Bangla poems in a savage, Gen Z style about a monochromatic, introverted boy who was broken by a girl.
+  Each poem should mix dark humor, sarcasm, and heartbreak vibes—funny but still sharp and cold.
+  Each poem should be 4-8 lines.
   Each poem must include:
-    - title
+    - title:""
     - author: "আব্দুল মান্নান এর AI"
-    - content (4-8 lines)
+    - content:""
   Return only valid JSON like:
   [
     {"title": "string", "author": "আব্দুল মান্নান এর AI", "content": "string"}
